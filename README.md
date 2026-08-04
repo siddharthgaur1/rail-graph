@@ -128,6 +128,21 @@ low-traffic branch matters less than a lower-degree station that sits on
 the only path between two large regions. Betweenness captures the latter;
 degree alone would misidentify criticality.
 
+## Results
+
+No accuracy metric applies — this is graph analysis, not prediction. What's
+measured and reproducible: `pytest tests/ -v` covers `graph_analysis.py`'s
+centrality/community/k-shortest-path/resilience functions against the
+committed synthetic graph, and the k-shortest-paths performance fix above
+(30s+ hang → ~0.03s) is a real, reproduced-in-this-repo before/after.
+
+## Limitations
+
+Beyond the synthetic-data caveat above: the resilience simulator's
+percentage-impact numbers are sampled (50 random node pairs), not exact, by
+design (see "Design decisions") — treat them as estimates, not precise
+figures. See also "What I'd improve with more time" below for known gaps.
+
 ## What I'd improve with more time
 
 1. **Real IR topology.** The single biggest gap — this needs actual station
