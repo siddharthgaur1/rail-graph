@@ -146,9 +146,9 @@ committed synthetic graph, and the k-shortest-paths performance fix above
 Beyond the synthetic-data caveat above: the resilience simulator's
 percentage-impact numbers are sampled (50 random node pairs), not exact, by
 design (see "Design decisions") — treat them as estimates, not precise
-figures. See also "What I'd improve with more time" below for known gaps.
+figures. See also "Limitations" below for known gaps.
 
-## What I'd improve with more time
+## Limitations
 
 1. **Real IR topology.** The single biggest gap — this needs actual station
    and track data (open datasets exist, e.g. from data.gov.in or IRCTC-
