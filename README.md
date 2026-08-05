@@ -1,5 +1,10 @@
 # RailGraph
 
+
+![RailGraph explorer showing the 600-station Indian railway network with PageRank and route-finding views](docs/demo.png)
+
+<sub>Live demo, 600-station network.</sub>
+
 **Treats India's rail network as a graph and runs real network-science on it — PageRank, betweenness, k-shortest-paths, resilience simulation. No API key, data committed.**
 
 [![CI](https://github.com/siddharthgaur1/rail-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthgaur1/rail-graph/actions/workflows/ci.yml) [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![No API key](https://img.shields.io/badge/API%20key-none%20needed-brightgreen)](#quickstart)
