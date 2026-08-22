@@ -1,5 +1,8 @@
 # RailGraph
 
+[![Portfolio](https://img.shields.io/badge/↩-siddharthgaur1-111827?style=flat-square)](https://github.com/siddharthgaur1)
+[![CI](https://github.com/siddharthgaur1/rail-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthgaur1/rail-graph/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ![RailGraph explorer showing the 600-station Indian railway network with PageRank and route-finding views](docs/demo.png)
 
