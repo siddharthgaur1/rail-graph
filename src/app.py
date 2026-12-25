@@ -143,7 +143,7 @@ if view == "Network map":
         elif color_by == "Closeness":
             # gradient: low = dark, high = bright
             t = (row["closeness"] - cl_min) / max(cl_max - cl_min, 1e-9)
-            color = "#%02x%02x%02x" % tuple(int(a + t * (b - a)) for a, b in ((38, 94), (62, 234), (62, 212)))
+            color = "#{:02x}{:02x}{:02x}".format(*(int(a + t * (b - a)) for a, b in ((38, 94), (62, 234), (62, 212))))
         else:
             deg = row["degree"]
             color = "#5EEAD4" if deg >= 7 else "#26A392" if deg >= 5 else "#167167" if deg >= 3 else "#2F4A49"
