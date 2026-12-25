@@ -38,7 +38,7 @@ from graph_analysis import (
 
 st.set_page_config(
     page_title="RailGraph v2 — Indian Railways",
-    page_icon="🚂",
+    page_icon=":material/train:",
     layout="wide",
 )
 
@@ -60,23 +60,22 @@ ZONE_COLORS = {
     "SR": "#06B6D4", "SCR": "#3B82F6", "SWR": "#6366F1", "WR": "#8B5CF6",
     "WCR": "#A855F7", "CR": "#EC4899", "NFR": "#F43F5E",
 }
-ROUTE_COLORS = ["#1f2937", "#EF4444", "#3B82F6", "#22C55E", "#F97316"]
+# CARTO's basemaps now need an API key; Esri's dark canvas does not.
+TILES = ("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base"
+         "/MapServer/tile/{z}/{y}/{x}")
+MAP_STYLE = "<style>.leaflet-container { background: #07090C; }</style>"  # no white flash while tiles load
+ROUTE_COLORS = ["#5EEAD4", "#FBBF24", "#93A8F4", "#F08A7B", "#A3D977"]
 
 # ── Sidebar ───────────────────────────────────────────────────────
 with st.sidebar:
-    st.title("🚂 RailGraph v2")
-    st.caption("Indian Railway Network Explorer")
-    st.divider()
+    st.header("RailGraph")
     view = st.radio("View", [
-        "📍 Network Map", "📊 Analysis", "🔍 Route Finder",
-        "💥 Resilience Simulator", "🗂️ Zone Comparison"
-    ])
+        "Network map", "Analysis", "Route finder",
+        "Resilience simulator", "Zone comparison"
+    ], label_visibility="collapsed")
     st.divider()
     st.markdown(f"""
     **Network stats**
-    - {stats['nodes']:,} stations
-    - {stats['edges']:,} connections
-    - {stats['total_km']:,.0f} km of track (est.)
     - {stats['zones']} railway zones
     - {stats['states']} states covered
     - Avg degree: {stats['avg_degree']}
@@ -86,30 +85,32 @@ with st.sidebar:
     """)
 
 # ── KPI row ───────────────────────────────────────────────────────
-st.title("🚂 Indian Railway Network Explorer v2")
-k1, k2, k3, k4, k5 = st.columns(5)
-k1.metric("Stations", f"{stats['nodes']:,}")
-k2.metric("Rail Connections", f"{stats['edges']:,}")
-k3.metric("Track (est.)", f"{stats['total_km']:,.0f} km")
-k4.metric("Most Connected", df_cent.iloc[0]["name"])
-k5.metric("Critical Junction",
-          df_cent.sort_values("betweenness", ascending=False).iloc[0]["name"])
-st.divider()
+# the theme's teal is bright, so its button needs dark text
+st.html("<style>[data-testid=stBaseButton-primary] { color: #07090C; }</style>")
+st.title("Indian railway network")
+st.markdown("Which stations hold the network together, and what happens when one goes down.")
+k1, k2, k3, k4, k5 = st.columns([1, 1.1, 1.3, 2.1, 1.3])
+k1.metric("Stations", f"{stats['nodes']:,}", border=True)
+k2.metric("Connections", f"{stats['edges']:,}", border=True)
+k3.metric("Track (est.)", f"{stats['total_km']:,.0f} km", border=True)
+k4.metric("Highest PageRank", df_cent.iloc[0]["name"], border=True)
+k5.metric("Critical junction",
+          df_cent.sort_values("betweenness", ascending=False).iloc[0]["name"], border=True)
 
 
 # ═══════════════════════════════════════════════════════════════════
 # VIEW 1: Network Map (unchanged from v1 + closeness option)
 # ═══════════════════════════════════════════════════════════════════
-if view == "📍 Network Map":
-    st.subheader("Interactive Network Map")
-    col_ctrl, _ = st.columns([1, 3])
-    with col_ctrl:
-        color_by = st.selectbox("Colour stations by",
-                                ["Railway Zone", "Community", "Degree", "Closeness"])
-        show_labels = st.checkbox("Show station names", value=True)
-        min_degree = st.slider("Min connections to show", 1, 8, 1)
+if view == "Network map":
+    c_color, c_degree, c_names = st.columns([3, 2, 1.4], vertical_alignment="bottom")
+    color_by = c_color.segmented_control(
+        "Colour stations by", ["Railway Zone", "Community", "Degree", "Closeness"],
+        default="Railway Zone", required=True)
+    min_degree = c_degree.slider("Min connections to show", 1, 8, 1)
+    show_labels = c_names.toggle("Names on hover", value=True)
 
-    m = folium.Map(location=[22.5, 79.0], zoom_start=5, tiles="CartoDB positron")
+    m = folium.Map(location=[22.5, 79.0], zoom_start=5, tiles=TILES, attr="Tiles © Esri")
+    m.get_root().header.add_child(folium.Element(MAP_STYLE))
 
     with open(DATA_DIR / "edges.json") as f:
         raw_edges = json.load(f)
@@ -119,7 +120,7 @@ if view == "📍 Network Map":
         if s1 and s2:
             folium.PolyLine(
                 [(s1["lat"], s1["lon"]), (s2["lat"], s2["lon"])],
-                color="#9CA3AF", weight=1.5, opacity=0.6,
+                color="#5B7573", weight=1.4, opacity=0.7,
                 tooltip=f"{s1['name']} → {s2['name']} ({e['distance_km']} km)",
             ).add_to(m)
 
@@ -140,13 +141,12 @@ if view == "📍 Network Map":
             comm_colors = ["#EF4444","#3B82F6","#22C55E","#F97316","#8B5CF6","#14B8A6","#EC4899"]
             color = comm_colors[communities.get(code, 0) % len(comm_colors)]
         elif color_by == "Closeness":
-            # gradient: low = gray, high = dark
+            # gradient: low = dark, high = bright
             t = (row["closeness"] - cl_min) / max(cl_max - cl_min, 1e-9)
-            g = int(31 + t * (255 - 31))
-            color = f"#{31:02x}{g:02x}{g:02x}"
+            color = "#{:02x}{:02x}{:02x}".format(*(int(a + t * (b - a)) for a, b in ((38, 94), (62, 234), (62, 212))))
         else:
             deg = row["degree"]
-            color = "#1f2937" if deg >= 7 else "#374151" if deg >= 5 else "#6B7280" if deg >= 3 else "#9CA3AF"
+            color = "#5EEAD4" if deg >= 7 else "#26A392" if deg >= 5 else "#167167" if deg >= 3 else "#2F4A49"
 
         radius = 4 + row["degree"] * 1.5
         popup_html = (
@@ -158,7 +158,7 @@ if view == "📍 Network Map":
         )
         folium.CircleMarker(
             location=[s["lat"], s["lon"]], radius=radius,
-            color="white", weight=1, fill=True, fill_color=color, fill_opacity=0.9,
+            color="#07090C", weight=1, fill=True, fill_color=color, fill_opacity=0.9,
             popup=folium.Popup(popup_html, max_width=240),
             tooltip=s["name"] if show_labels else "",
         ).add_to(m)
@@ -169,10 +169,10 @@ if view == "📍 Network Map":
 # ═══════════════════════════════════════════════════════════════════
 # VIEW 2: Analysis (+ Closeness tab)
 # ═══════════════════════════════════════════════════════════════════
-elif view == "📊 Analysis":
-    st.subheader("Graph Analysis")
+elif view == "Analysis":
+    st.subheader("Which stations matter most")
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        "🏆 PageRank", "🔗 Betweenness", "📏 Closeness", "🗺️ Communities", "📈 Degree Dist."
+        "PageRank", "Betweenness", "Closeness", "Communities", "Connections"
     ])
 
     with tab1:
@@ -182,7 +182,7 @@ elif view == "📊 Analysis":
                      color_discrete_map=ZONE_COLORS,
                      labels={"pagerank": "PageRank Score (×1000)", "name": ""},
                      hover_data=["degree", "state", "zone"])
-        fig.update_layout(height=60 + top_n * 22, plot_bgcolor="white", margin={"t": 10, "b": 10})
+        fig.update_layout(height=60 + top_n * 22, margin={"t": 10, "b": 10})
         st.plotly_chart(fig, use_container_width=True)
         st.dataframe(top[["code","name","state","zone","degree","pagerank","betweenness","closeness"]],
                      use_container_width=True, hide_index=True)
@@ -192,7 +192,7 @@ elif view == "📊 Analysis":
         fig2 = px.bar(top_bc, x="betweenness", y="name", orientation="h", color="zone",
                       color_discrete_map=ZONE_COLORS,
                       labels={"betweenness": "Betweenness Centrality", "name": ""})
-        fig2.update_layout(height=500, plot_bgcolor="white", margin={"t": 10, "b": 10})
+        fig2.update_layout(height=500, margin={"t": 10, "b": 10})
         st.plotly_chart(fig2, use_container_width=True)
         st.caption("High betweenness = removing this station most disrupts the network.")
 
@@ -203,7 +203,7 @@ elif view == "📊 Analysis":
         fig_cc = px.bar(top_cc, x="closeness", y="name", orientation="h", color="zone",
                         color_discrete_map=ZONE_COLORS,
                         labels={"closeness": "Closeness Centrality", "name": ""})
-        fig_cc.update_layout(height=500, plot_bgcolor="white", margin={"t": 10, "b": 10})
+        fig_cc.update_layout(height=500, margin={"t": 10, "b": 10})
         st.plotly_chart(fig_cc, use_container_width=True)
 
     with tab4:
@@ -226,17 +226,16 @@ elif view == "📊 Analysis":
     with tab5:
         deg_counts = df_cent["degree"].value_counts().sort_index().reset_index()
         deg_counts.columns = ["Connections", "Stations"]
-        fig4 = px.bar(deg_counts, x="Connections", y="Stations",
-                      color_discrete_sequence=["#1f2937"])
-        fig4.update_layout(plot_bgcolor="white", height=300)
+        fig4 = px.bar(deg_counts, x="Connections", y="Stations")
+        fig4.update_layout(height=300)
         st.plotly_chart(fig4, use_container_width=True)
 
 
 # ═══════════════════════════════════════════════════════════════════
 # VIEW 3: Route Finder (+ k-shortest paths)
 # ═══════════════════════════════════════════════════════════════════
-elif view == "🔍 Route Finder":
-    st.subheader("Route Finder")
+elif view == "Route finder":
+    st.subheader("Route finder")
     st.caption("Dijkstra shortest path · alternative routes · zone crossings")
 
     station_options = {f"{s['name']} ({code})": code for code, s in stations.items()}
@@ -274,19 +273,20 @@ elif view == "🔍 Route Finder":
                 labels={"y": "Distance (km)"},
                 color_discrete_sequence=ROUTE_COLORS,
             )
-            fig_comp.update_layout(plot_bgcolor="white", height=220, margin={"t": 10, "b": 10},
+            fig_comp.update_layout(height=220, margin={"t": 10, "b": 10},
                                    showlegend=False)
             st.plotly_chart(fig_comp, use_container_width=True)
 
             # Map with all routes
-            m = folium.Map(location=[22.5, 79.0], zoom_start=5, tiles="CartoDB positron")
+            m = folium.Map(location=[22.5, 79.0], zoom_start=5, tiles=TILES, attr="Tiles © Esri")
+            m.get_root().header.add_child(folium.Element(MAP_STYLE))
             for e in edges:
                 s1 = stations.get(e["from"])
                 s2 = stations.get(e["to"])
                 if s1 and s2:
                     folium.PolyLine(
                         [(s1["lat"], s1["lon"]), (s2["lat"], s2["lon"])],
-                        color="#E5E7EB", weight=1, opacity=0.4,
+                        color="#5B7573", weight=1, opacity=0.5,
                     ).add_to(m)
 
             for i, p in enumerate(paths):
@@ -297,13 +297,13 @@ elif view == "🔍 Route Finder":
                                 tooltip=f"Route {i+1}: {p['total_km']} km").add_to(m)
 
             # Mark endpoints
-            for code, label_suffix in [(src, "🟢"), (dst, "🔴")]:
+            for code, label_prefix in [(src, "From"), (dst, "To")]:
                 s = stations.get(code)
                 if s:
                     folium.Marker(
                         [s["lat"], s["lon"]],
                         popup=s["name"],
-                        tooltip=f"{label_suffix} {s['name']}",
+                        tooltip=f"{label_prefix} {s['name']}",
                     ).add_to(m)
 
             st_html(m._repr_html_(), height=500)
@@ -319,13 +319,13 @@ elif view == "🔍 Route Finder":
 # ═══════════════════════════════════════════════════════════════════
 # VIEW 4: Resilience Simulator (NEW)
 # ═══════════════════════════════════════════════════════════════════
-elif view == "💥 Resilience Simulator":
-    st.subheader("Network Resilience Simulator")
+elif view == "Resilience simulator":
+    st.subheader("What if a station closes?")
     st.caption(
         "Remove a station and see how it affects the network: "
         "isolated regions, component splits, path length increase."
     )
-    st.warning("⚠️ Simulation uses sampling for speed. Results are approximate.")
+    st.warning("Simulation uses sampling for speed. Results are approximate.")
 
     station_options = {f"{s['name']} ({code})": code for code, s in stations.items()}
     sorted_opts = sorted(station_options.keys())
@@ -353,18 +353,18 @@ elif view == "💥 Resilience Simulator":
 
             if result["components_added"] > 0:
                 st.error(
-                    f"🚨 Removing **{result['name']}** splits the network into "
+                    f"Removing **{result['name']}** splits the network into "
                     f"**{result['new_components']} disconnected components**. "
                     f"This is a critical vulnerability."
                 )
             elif result["avg_path_increase_pct"] > 10:
                 st.warning(
-                    f"⚠️ Removing **{result['name']}** increases average journey distance by "
+                    f"Removing **{result['name']}** increases average journey distance by "
                     f"**{result['avg_path_increase_pct']}%**."
                 )
             else:
                 st.success(
-                    f"✅ The network remains well-connected after removing **{result['name']}**. "
+                    f"The network remains well-connected after removing **{result['name']}**. "
                     f"Path length increases by only {result['avg_path_increase_pct']}%."
                 )
 
@@ -376,14 +376,14 @@ elif view == "💥 Resilience Simulator":
                    color="zone", color_discrete_map=ZONE_COLORS,
                    labels={"betweenness": "Betweenness Centrality", "name": ""},
                    hover_data=["degree", "state"])
-    fig_v.update_layout(height=450, plot_bgcolor="white", margin={"t": 10, "b": 10})
+    fig_v.update_layout(height=450, margin={"t": 10, "b": 10})
     st.plotly_chart(fig_v, use_container_width=True)
 
 
 # ═══════════════════════════════════════════════════════════════════
 # VIEW 5: Zone Comparison (NEW)
 # ═══════════════════════════════════════════════════════════════════
-elif view == "🗂️ Zone Comparison":
+elif view == "Zone comparison":
     st.subheader("Railway Zone Comparison")
 
     z1, z2 = st.columns(2)
@@ -392,7 +392,7 @@ elif view == "🗂️ Zone Comparison":
         fig_z1 = px.bar(zone_stats, x="zone", y="stations",
                         color="zone", color_discrete_map=ZONE_COLORS,
                         labels={"stations": "Stations", "zone": "Zone"})
-        fig_z1.update_layout(showlegend=False, plot_bgcolor="white", height=300)
+        fig_z1.update_layout(showlegend=False, height=300)
         st.plotly_chart(fig_z1, use_container_width=True)
 
     with z2:
@@ -401,7 +401,7 @@ elif view == "🗂️ Zone Comparison":
                         x="zone", y="avg_betweenness",
                         color="zone", color_discrete_map=ZONE_COLORS,
                         labels={"avg_betweenness": "Avg Betweenness", "zone": "Zone"})
-        fig_z2.update_layout(showlegend=False, plot_bgcolor="white", height=300)
+        fig_z2.update_layout(showlegend=False, height=300)
         st.plotly_chart(fig_z2, use_container_width=True)
 
     st.subheader("Zone Summary Table")
@@ -412,8 +412,10 @@ elif view == "🗂️ Zone Comparison":
     metrics = ["stations", "avg_degree", "avg_betweenness"]
     labels = ["Stations", "Avg Degree", "Avg Betweenness"]
 
+    st.subheader("Compare zones (each measure scaled to its highest zone)")
+    chosen = st.multiselect("Zones", zone_stats["zone"].tolist(), default=zone_stats["zone"].tolist()[:3])
     fig_radar = go.Figure()
-    for _, row in zone_stats.iterrows():
+    for _, row in zone_stats[zone_stats["zone"].isin(chosen)].iterrows():
         vals = [row[m] for m in metrics]
         # normalise to 0-1
         maxvals = zone_stats[metrics].max()
@@ -432,5 +434,4 @@ elif view == "🗂️ Zone Comparison":
         polar={"radialaxis": {"visible": True, "range": [0, 1]}},
         showlegend=True, height=500,
     )
-    st.subheader("Zone Radar (normalised)")
     st.plotly_chart(fig_radar, use_container_width=True)

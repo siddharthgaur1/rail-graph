@@ -4,7 +4,7 @@
 [![CI](https://github.com/siddharthgaur1/rail-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthgaur1/rail-graph/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![RailGraph explorer showing the 600-station Indian railway network with PageRank and route-finding views](docs/demo.png)
+![RailGraph: 600 stations of the Indian railway network on a dark map, coloured by railway zone](docs/demo.png)
 
 <sub>Live demo, 600-station network.</sub>
 
@@ -13,10 +13,10 @@
 [![CI](https://github.com/siddharthgaur1/rail-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthgaur1/rail-graph/actions/workflows/ci.yml) [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![No API key](https://img.shields.io/badge/API%20key-none%20needed-brightgreen)](#quickstart)
 
 > **▶ Live demo: https://siddharthgaur1-siddharthrail-graph-srcapp-hme3vr.streamlit.app/**
-> — clickable with **no API key**: 600 stations, 755 links, live folium map, centrality
+> — clickable with **no API key**: 600 stations, 755 links, live map, centrality
 > and resilience tabs. (First load may take ~30s if the app is asleep.)
 
-![RailGraph network explorer: 600-station map, centrality and resilience tabs](assets/demo.png)
+![RailGraph network map in full, with network stats and colour-by options](assets/demo.png)
 
 ## Quickstart
 
